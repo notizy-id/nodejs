@@ -3,9 +3,15 @@ import type { IdempotentRequest } from '../../types/idempotent-request';
 import type { PostOptions } from '../../types/post-options';
 import type { QueuedMessage } from './send-message';
 
+/**
+ * One value per template variable: `{ '1': 'John' }` for {{1}},
+ * `{ name: 'John' }` for {{name}}. An array in variable order also works.
+ */
+export type TemplateValues = Record<string, string> | string[];
+
 type HeaderText = {
   type: 'text';
-  values?: string[];
+  values?: TemplateValues;
 };
 type HeaderImage = {
   type: 'image';
@@ -41,7 +47,7 @@ type Button = {
 
 type CarouselCard = {
   header?: { type: 'image' | 'video'; url: string };
-  body?: string[];
+  body?: TemplateValues;
   buttons?: Button[];
 };
 
@@ -49,8 +55,8 @@ export type TemplatePayload = {
   name: string;
   language: string;
   header?: Header;
-  /** Body variables in order: {{1}}, {{2}}… */
-  body?: string[];
+  /** Body variables, e.g. `{ '1': 'John', '2': '#1234' }`. */
+  body?: TemplateValues;
   buttons?: Array<Button>;
   cards?: CarouselCard[];
 };

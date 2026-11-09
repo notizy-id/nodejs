@@ -45,7 +45,12 @@ const { data } = await notizy.whatsapp.sendTemplate(
   {
     account_id: accountId,
     to: '6281234567890',
-    template: { name: 'order_confirmation', language: 'id', body: ['John', '#1234'] },
+    template: {
+      name: 'order_confirmation',
+      language: 'id',
+      // one key per variable: {{1}} → '1', {{name}} → 'name'
+      body: { '1': 'John', '2': '#1234' },
+    },
   },
   { idempotencyKey: 'order-1234-confirmation' }, // safe to retry
 );
