@@ -6,7 +6,12 @@ export type MessageStatus =
   | 'SENT'
   | 'DELIVERED'
   | 'READ'
-  | 'FAILED';
+  | 'FAILED'
+  /**
+   * Meta did not answer: the message may or may not have been sent. Not
+   * retried; settles when Meta reports a status.
+   */
+  | 'UNKNOWN';
 
 /** Who sent an outbound message. */
 export type SentBy =
@@ -20,18 +25,23 @@ export type SentBy =
 
 export interface Message {
   id: string;
-  channel: 'whatsapp';
+  channel: 'whatsapp' | 'messenger' | 'instagram' | 'webchat' | 'telegram';
   direction: 'outbound' | 'inbound';
   /** null for inbound messages. */
   status: MessageStatus | null;
   type: string;
   text?: string;
   media_url?: string;
-  /** The WhatsApp account (business number). */
+  /** The account: WhatsApp number, Page, Instagram account, widget or bot. */
   account_id: string;
-  /** Phone number, digits only: the business number for outbound, the contact for inbound. */
+  /**
+   * The business side for outbound, the contact for inbound. WhatsApp: phone
+   * number, digits only. Messenger / Instagram: Page / IG account id, or the
+   * contact's PSID / IGSID. Webchat: widget key (`wc_…`), or visitor session
+   * id (`s_…`). Telegram: bot key (`tg_…`), or the contact's chat id.
+   */
   from: string;
-  /** Phone number, digits only. */
+  /** Same format as `from`, the other side. */
   to: string;
   /** Outbound only. */
   sent_by?: SentBy;

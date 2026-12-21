@@ -1,10 +1,10 @@
-import { defineConfig } from "vitest/config";
+import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   test: {
     globals: true,
-    environment: "node",
-    setupFiles: ["vitest.setup.mts"],
+    environment: 'node',
+    setupFiles: ['vitest.setup.mts'],
 
     /**
      * When recording API responses on a rate-limited account, it's useful to

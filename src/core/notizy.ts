@@ -1,5 +1,4 @@
 import { version } from '../../package.json';
-import { ApiKeys } from '../api-keys/api-keys';
 import { Broadcasts } from '../broadcasts/broadcasts';
 import { Contacts } from '../contacts/contacts';
 import { Media } from '../media/media';
@@ -34,7 +33,6 @@ export class Notizy {
   private readonly headers: Headers;
   private baseUrl: string = baseUrl;
 
-  readonly apiKeys = new ApiKeys(this);
   readonly whatsapp = new Whatsapp(this);
   readonly messages = new Messages(this);
   readonly media = new Media(this);
