@@ -43,6 +43,8 @@ type Button = {
   payload?: string;
   /** Dynamic URL suffix. */
   url?: string;
+  /** Copy-code (coupon) button, max 15 characters. */
+  coupon_code?: string;
 };
 
 type CarouselCard = {

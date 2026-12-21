@@ -142,3 +142,66 @@ describe('broadcasts', () => {
     });
   });
 });
+
+describe('conversations', () => {
+  it('reply() posts the message to the conversation with the Idempotency-Key', async () => {
+    await notizy.conversations.reply(
+      'c/1',
+      {
+        type: 'interactive',
+        interactive: {
+          body: 'Confirm?',
+          action: { type: 'button', buttons: ['Yes', 'No'] },
+        },
+      },
+      { idempotencyKey: 'k1' },
+    );
+    const req = lastRequest();
+    expect(req.url).toBe('https://api.test/v1/conversations/c%2F1/messages');
+    expect(req.method).toBe('POST');
+    expect(req.headers.get('Idempotency-Key')).toBe('k1');
+    expect(req.body).toEqual({
+      type: 'interactive',
+      interactive: {
+        body: 'Confirm?',
+        action: { type: 'button', buttons: ['Yes', 'No'] },
+      },
+    });
+  });
+});
+
+describe('conversations: who handles it', () => {
+  it('list() sends filters as query; get() and agents() hit the conversation', async () => {
+    await notizy.conversations.list({ status: 'UNASSIGNED', limit: 10 });
+    expect(lastRequest().url).toBe(
+      'https://api.test/v1/conversations?status=UNASSIGNED&limit=10',
+    );
+    await notizy.conversations.agents('c1');
+    expect(lastRequest().url).toBe(
+      'https://api.test/v1/conversations/c1/agents',
+    );
+  });
+
+  it('actions post to their path with their body', async () => {
+    await notizy.conversations.assign('c1', 'u1');
+    expect(lastRequest()).toMatchObject({
+      url: 'https://api.test/v1/conversations/c1/assign',
+      method: 'POST',
+      body: { user_id: 'u1' },
+    });
+    await notizy.conversations.assign('c1', null);
+    expect(lastRequest().body).toEqual({ user_id: null });
+    await notizy.conversations.setAI('c1', false);
+    expect(lastRequest()).toMatchObject({
+      url: 'https://api.test/v1/conversations/c1/ai',
+      body: { enabled: false },
+    });
+    await notizy.conversations.block('c1');
+    expect(lastRequest().body).toEqual({ blocked: true });
+    await notizy.conversations.resolve('c1');
+    expect(lastRequest()).toMatchObject({
+      url: 'https://api.test/v1/conversations/c1/resolve',
+      method: 'POST',
+    });
+  });
+});

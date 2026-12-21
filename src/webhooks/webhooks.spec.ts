@@ -1,5 +1,5 @@
 import { createHmac } from 'node:crypto';
-import { verifyWebhook, WebhookVerificationError } from './webhooks';
+import { type Call, verifyWebhook, WebhookVerificationError } from './webhooks';
 
 const secret = 'whsec_test';
 const payload = JSON.stringify({
@@ -45,5 +45,22 @@ describe('verifyWebhook', () => {
         toleranceSeconds: 0,
       }),
     ).resolves.toMatchObject({ id: 'd1' });
+  });
+
+  it('event.event narrows data (call.ended → Call)', async () => {
+    const body = JSON.stringify({
+      id: 'd2',
+      event: 'call.ended',
+      created_at: '2026-12-21T00:00:00.000Z',
+      data: { id: 'call1', status: 'FAILED' },
+    });
+    const event = await verifyWebhook({
+      payload: body,
+      signature: sign(now(), body),
+      secret,
+    });
+    if (event.event !== 'call.ended') throw new Error(`got ${event.event}`);
+    expectTypeOf(event.data).toEqualTypeOf<Call>();
+    expect(event.data.status).toBe('FAILED');
   });
 });

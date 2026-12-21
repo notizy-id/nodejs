@@ -71,6 +71,45 @@ await notizy.whatsapp.send({
   type: 'document',
   document: { url: media!.url, media_id: media!.media_id, filename: 'invoice.pdf' },
 });
+
+// buttons (also: list, cta_url, location_request), location, contact cards
+await notizy.whatsapp.send({
+  account_id: accountId,
+  to: '6281234567890',
+  type: 'interactive',
+  interactive: {
+    body: 'Confirm your order?',
+    action: { type: 'button', buttons: ['Yes', 'No'] },
+  },
+});
+```
+
+## Reply on any channel
+
+WhatsApp, Messenger, Instagram, Telegram or live chat: reply with the
+`conversation_id` of a received message or webhook.
+
+```ts
+await notizy.conversations.reply(event.data.conversation_id, {
+  type: 'text',
+  text: { body: 'Thanks, we are on it' },
+});
+```
+
+## Conversations
+
+```ts
+const { data: page } = await notizy.conversations.list({ status: 'UNASSIGNED' });
+const conversation = await notizy.conversations.get('conversation_id');
+
+// hand to a person: a member id from agents(), or the queue with setAI(false)
+const { data: agents } = await notizy.conversations.agents('conversation_id');
+await notizy.conversations.assign('conversation_id', agents!.data[0].id);
+await notizy.conversations.setAI('conversation_id', true); // back to the AI
+
+await notizy.conversations.resolve('conversation_id');
+await notizy.conversations.reopen('conversation_id');
+await notizy.conversations.block('conversation_id'); // block(id, false) unblocks
 ```
 
 Approved templates and the variables they need:
@@ -136,4 +175,13 @@ app.post('/webhooks/notizy', express.raw({ type: 'application/json' }), async (r
 });
 ```
 
-Delivery is at-least-once: deduplicate on `event.data.id`.
+Events: `message.received`, `message.sent`, `message.delivered`,
+`message.read`, `message.failed`, `broadcast.completed`,
+`conversation.assigned`, `conversation.unassigned`, `conversation.ai_enabled`,
+`conversation.ai_disabled`, `conversation.resolved`, `conversation.reopened`
+(data: the conversation), `contact.created`, `contact.updated`,
+`contact.deleted` (data: the contact) and `call.started`, `call.ended`
+(WhatsApp calls). `event.event` narrows `event.data`.
+
+Delivery is at-least-once: deduplicate on `event.id` (the same across
+retries of one delivery).
