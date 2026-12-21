@@ -151,6 +151,37 @@ await notizy.whatsapp.templates.remove(template!.id);
 await notizy.whatsapp.templates.sync(); // pull templates made in WhatsApp Manager
 ```
 
+Other kinds, created the same way:
+
+```ts
+// authentication: copy code, or Android one-tap / zero-tap autofill
+buttons: [{ type: 'OTP', otp_type: 'ONE_TAP', supported_apps: [{ package_name: 'com.example.app', signature_hash: 'K8a/AINcGX7' }] }]
+
+// "Call on WhatsApp" button
+buttons: [{ type: 'VOICE_CALL', text: 'Telepon kami' }]
+
+// location header: the place is set per message
+header: { format: 'LOCATION' }
+
+// limited-time offer (marketing): COPY_CODE first, one URL, no footer
+limited_time_offer: { text: 'Flash sale!', has_expiration: true }
+
+// carousel (marketing): 2-10 cards with the same button types
+carousel: { format: 'IMAGE', cards: [{ example_url, body: { text: 'Sepatu lari' }, buttons: [{ type: 'QUICK_REPLY', text: 'Mau' }] } /* , ... */] }
+```
+
+Sending them:
+
+```ts
+template: {
+  name: 'flash_store',
+  language: 'id',
+  header: { type: 'location', latitude: -6.2088, longitude: 106.8456, name: 'Toko' },
+  limited_time_offer: { expiration_time_ms: Date.now() + 24 * 3600_000 }, // expiring offers
+  cards: [{ body: ['30%'] } /* , ... */], // carousel: a card left out keeps its own file
+}
+```
+
 ## Messages
 
 ```ts

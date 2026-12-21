@@ -26,9 +26,13 @@ type HeaderDocument = {
   url: string;
   filename?: string;
 };
+/** Location header: the place to show. */
 type HeaderLocation = {
   type: 'location';
-  url: string;
+  latitude: number;
+  longitude: number;
+  name?: string;
+  address?: string;
 };
 
 type Header =
@@ -48,6 +52,7 @@ type Button = {
 };
 
 type CarouselCard = {
+  /** Leave out to send the card's own file. */
   header?: { type: 'image' | 'video'; url: string };
   body?: TemplateValues;
   buttons?: Button[];
@@ -60,7 +65,13 @@ export type TemplatePayload = {
   /** Body variables, e.g. `{ '1': 'John', '2': '#1234' }`. */
   body?: TemplateValues;
   buttons?: Array<Button>;
+  /** Carousel: one entry per card, in order (a card left out keeps its own file). */
   cards?: CarouselCard[];
+  /** Limited-time offer that expires: when it ends. */
+  limited_time_offer?: {
+    /** Unix milliseconds. */
+    expiration_time_ms: number;
+  };
 };
 
 export interface SendWhatsAppTemplateMessageOptions {

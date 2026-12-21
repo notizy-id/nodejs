@@ -105,6 +105,104 @@ describe('WhatsApp', () => {
     });
   });
 
+  it('sendTemplate(): a location header, an offer end and carousel cards go as given', async () => {
+    fetchMock.mockOnce(JSON.stringify(queued), { status: 201 });
+    const template = {
+      name: 'flash_store',
+      language: 'id',
+      header: {
+        type: 'location' as const,
+        latitude: -6.2088,
+        longitude: 106.8456,
+        name: 'Toko',
+      },
+      limited_time_offer: { expiration_time_ms: 1767225600000 },
+      cards: [{ body: ['30%'], buttons: [{}, { url: 'a1' }] }],
+    };
+    await notizy.whatsapp.sendTemplate({
+      account_id: 'acc',
+      to: '6281234567890',
+      template,
+    });
+    expect(lastRequest().body.template).toEqual(template);
+  });
+
+  it('templates.create(): one-tap OTP, call button, offer and carousel go as given', async () => {
+    const created = {
+      id: 't1',
+      name: 'x',
+      language: 'id',
+      status: 'PENDING',
+      broadcast_variables: [],
+    };
+    const send = async (
+      body: Parameters<typeof notizy.whatsapp.templates.create>[0],
+    ) => {
+      fetchMock.mockOnce(JSON.stringify(created), { status: 201 });
+      await notizy.whatsapp.templates.create(body);
+      expect(lastRequest()).toMatchObject({ method: 'POST', body });
+    };
+    await send({
+      account_id: 'acc',
+      name: 'login_code',
+      language: 'id',
+      category: 'AUTHENTICATION',
+      message_send_ttl_seconds: 300,
+      buttons: [
+        {
+          type: 'OTP',
+          otp_type: 'ONE_TAP',
+          autofill_text: 'Isi otomatis',
+          supported_apps: [
+            { package_name: 'com.example.app', signature_hash: 'K8a/AINcGX7' },
+          ],
+        },
+      ],
+    });
+    await send({
+      account_id: 'acc',
+      name: 'flash_sale',
+      language: 'id',
+      category: 'MARKETING',
+      limited_time_offer: { text: 'Flash sale!', has_expiration: true },
+      body: { text: 'Diskon 50%' },
+      buttons: [
+        { type: 'COPY_CODE', example: 'FLASH50' },
+        { type: 'URL', text: 'Beli', url: 'https://shop.id' },
+      ],
+    });
+    await send({
+      account_id: 'acc',
+      name: 'picks',
+      language: 'id',
+      category: 'MARKETING',
+      header: { format: 'NONE' },
+      body: { text: 'Pilihan minggu ini' },
+      carousel: {
+        format: 'IMAGE',
+        cards: [
+          {
+            example_url: 'https://x/1.jpg',
+            buttons: [{ type: 'QUICK_REPLY', text: 'Mau' }],
+          },
+          {
+            example_url: 'https://x/2.jpg',
+            buttons: [{ type: 'QUICK_REPLY', text: 'Mau' }],
+          },
+        ],
+      },
+    });
+    await send({
+      account_id: 'acc',
+      name: 'call_us',
+      language: 'id',
+      category: 'UTILITY',
+      header: { format: 'LOCATION' },
+      body: { text: 'Pesanan siap diambil' },
+      buttons: [{ type: 'VOICE_CALL', text: 'Telepon kami' }],
+    });
+  });
+
   it('templates.list() and accounts.list() GET their endpoints', async () => {
     fetchMock.mockOnce(JSON.stringify({ data: [] }));
     await notizy.whatsapp.templates.list({ account_id: 'acc 1' });
