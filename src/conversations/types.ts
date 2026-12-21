@@ -23,8 +23,17 @@ export interface Conversation {
     /** The saved contact (`contacts.get()`), if any. */
     id: string | null;
     name: string | null;
-    /** `from` of their messages: phone, PSID / IGSID, chat id or session. */
+    /**
+     * `from` of their messages: WhatsApp phone (or their user id while
+     * WhatsApp hides the number), PSID / IGSID, chat id or session.
+     */
     address: string | null;
+    /** WhatsApp: their number, digits only; null while WhatsApp hides it and on other channels. */
+    phone: string | null;
+    /** WhatsApp's id for them (opaque, store it as it is); null until known and on other channels. */
+    user_id: string | null;
+    /** WhatsApp or Telegram username, without the @. */
+    username: string | null;
   };
   status: ConversationStatus;
   /** The AI agent answers. */
