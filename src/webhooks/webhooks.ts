@@ -1,5 +1,28 @@
 import type { Broadcast } from '../broadcasts/types';
+import type { Contact } from '../contacts/types';
+import type { Conversation, Member } from '../conversations/types';
 import type { Message } from '../messages/types';
+
+/** A WhatsApp call, as `call.started` / `call.ended` send it. */
+export interface Call {
+  id: string;
+  account_id: string;
+  conversation_id: string | null;
+  direction: 'inbound' | 'outbound';
+  /** RINGING at `call.started`; ENDED or FAILED (never connected) at `call.ended`. */
+  status: 'RINGING' | 'AI' | 'WAITING_AGENT' | 'AGENT' | 'ENDED' | 'FAILED';
+  contact: { phone: string; name: string | null };
+  /** Who picked up, or who dialed an outbound call. */
+  agent: Member | null;
+  created_at: string;
+  answered_at: string | null;
+  agent_answered_at: string | null;
+  ended_at: string | null;
+  /** caller_hangup, ai_hangup, agent_hangup, no_agent, max_duration, lost, rejected, no_answer */
+  end_reason: string | null;
+  ai_seconds: number | null;
+  human_seconds: number | null;
+}
 
 type EventBase = {
   /** Delivery id; the same across retries of one delivery. */
@@ -20,6 +43,21 @@ export type NotizyWebhookEvent = EventBase &
         data: Message;
       }
     | { event: 'broadcast.completed'; data: Broadcast }
+    | {
+        event:
+          | 'conversation.assigned'
+          | 'conversation.unassigned'
+          | 'conversation.ai_enabled'
+          | 'conversation.ai_disabled'
+          | 'conversation.resolved'
+          | 'conversation.reopened';
+        /** Same JSON as `conversations.get()`, after the change. */
+        data: Conversation;
+      }
+    | { event: 'contact.created' | 'contact.updated'; data: Contact }
+    /** The contact as it was before it was deleted. */
+    | { event: 'contact.deleted'; data: Contact & { deleted: true } }
+    | { event: 'call.started' | 'call.ended'; data: Call }
     | { event: 'webhook.test'; data: { message: string } }
   );
 

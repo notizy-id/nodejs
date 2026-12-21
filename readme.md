@@ -175,4 +175,13 @@ app.post('/webhooks/notizy', express.raw({ type: 'application/json' }), async (r
 });
 ```
 
-Delivery is at-least-once: deduplicate on `event.data.id`.
+Events: `message.received`, `message.sent`, `message.delivered`,
+`message.read`, `message.failed`, `broadcast.completed`,
+`conversation.assigned`, `conversation.unassigned`, `conversation.ai_enabled`,
+`conversation.ai_disabled`, `conversation.resolved`, `conversation.reopened`
+(data: the conversation), `contact.created`, `contact.updated`,
+`contact.deleted` (data: the contact) and `call.started`, `call.ended`
+(WhatsApp calls). `event.event` narrows `event.data`.
+
+Delivery is at-least-once: deduplicate on `event.id` (the same across
+retries of one delivery).

@@ -8,6 +8,7 @@ export type { CursorOptions, CursorPage } from './types/cursor-page';
 export type { NOTIZY_ERROR_CODE_KEY } from './types/error';
 export type { ErrorResponse, Response } from './types/http';
 export {
+  type Call,
   type NotizyWebhookEvent,
   type VerifyWebhookOptions,
   verifyWebhook,
