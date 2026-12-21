@@ -1,5 +1,6 @@
 export type * from './broadcasts/types';
 export type * from './contacts/types';
+export type * from './conversations/types';
 export { Notizy } from './core/notizy';
 export type * from './media/media';
 export type * from './messages/types';

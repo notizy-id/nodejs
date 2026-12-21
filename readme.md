@@ -96,6 +96,22 @@ await notizy.conversations.reply(event.data.conversation_id, {
 });
 ```
 
+## Conversations
+
+```ts
+const { data: page } = await notizy.conversations.list({ status: 'UNASSIGNED' });
+const conversation = await notizy.conversations.get('conversation_id');
+
+// hand to a person: a member id from agents(), or the queue with setAI(false)
+const { data: agents } = await notizy.conversations.agents('conversation_id');
+await notizy.conversations.assign('conversation_id', agents!.data[0].id);
+await notizy.conversations.setAI('conversation_id', true); // back to the AI
+
+await notizy.conversations.resolve('conversation_id');
+await notizy.conversations.reopen('conversation_id');
+await notizy.conversations.block('conversation_id'); // block(id, false) unblocks
+```
+
 Approved templates and the variables they need:
 `notizy.whatsapp.templates.list({ account_id })`.
 

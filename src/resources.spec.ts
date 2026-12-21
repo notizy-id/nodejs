@@ -169,3 +169,39 @@ describe('conversations', () => {
     });
   });
 });
+
+describe('conversations: who handles it', () => {
+  it('list() sends filters as query; get() and agents() hit the conversation', async () => {
+    await notizy.conversations.list({ status: 'UNASSIGNED', limit: 10 });
+    expect(lastRequest().url).toBe(
+      'https://api.test/v1/conversations?status=UNASSIGNED&limit=10',
+    );
+    await notizy.conversations.agents('c1');
+    expect(lastRequest().url).toBe(
+      'https://api.test/v1/conversations/c1/agents',
+    );
+  });
+
+  it('actions post to their path with their body', async () => {
+    await notizy.conversations.assign('c1', 'u1');
+    expect(lastRequest()).toMatchObject({
+      url: 'https://api.test/v1/conversations/c1/assign',
+      method: 'POST',
+      body: { user_id: 'u1' },
+    });
+    await notizy.conversations.assign('c1', null);
+    expect(lastRequest().body).toEqual({ user_id: null });
+    await notizy.conversations.setAI('c1', false);
+    expect(lastRequest()).toMatchObject({
+      url: 'https://api.test/v1/conversations/c1/ai',
+      body: { enabled: false },
+    });
+    await notizy.conversations.block('c1');
+    expect(lastRequest().body).toEqual({ blocked: true });
+    await notizy.conversations.resolve('c1');
+    expect(lastRequest()).toMatchObject({
+      url: 'https://api.test/v1/conversations/c1/resolve',
+      method: 'POST',
+    });
+  });
+});
