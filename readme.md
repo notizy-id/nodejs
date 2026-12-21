@@ -71,6 +71,29 @@ await notizy.whatsapp.send({
   type: 'document',
   document: { url: media!.url, media_id: media!.media_id, filename: 'invoice.pdf' },
 });
+
+// buttons (also: list, cta_url, location_request), location, contact cards
+await notizy.whatsapp.send({
+  account_id: accountId,
+  to: '6281234567890',
+  type: 'interactive',
+  interactive: {
+    body: 'Confirm your order?',
+    action: { type: 'button', buttons: ['Yes', 'No'] },
+  },
+});
+```
+
+## Reply on any channel
+
+WhatsApp, Messenger, Instagram, Telegram or live chat: reply with the
+`conversation_id` of a received message or webhook.
+
+```ts
+await notizy.conversations.reply(event.data.conversation_id, {
+  type: 'text',
+  text: { body: 'Thanks, we are on it' },
+});
 ```
 
 Approved templates and the variables they need:

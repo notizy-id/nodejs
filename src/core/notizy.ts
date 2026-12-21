@@ -1,6 +1,7 @@
 import { version } from '../../package.json';
 import { Broadcasts } from '../broadcasts/broadcasts';
 import { Contacts } from '../contacts/contacts';
+import { Conversations } from '../conversations/conversations';
 import { Media } from '../media/media';
 import { Messages } from '../messages/messages';
 import { errorNameFromStatus } from '../types/error';
@@ -37,6 +38,7 @@ export class Notizy {
   readonly messages = new Messages(this);
   readonly media = new Media(this);
   readonly contacts = new Contacts(this);
+  readonly conversations = new Conversations(this);
   readonly broadcasts = new Broadcasts(this);
   readonly webhooks = new Webhooks();
 

@@ -142,3 +142,30 @@ describe('broadcasts', () => {
     });
   });
 });
+
+describe('conversations', () => {
+  it('reply() posts the message to the conversation with the Idempotency-Key', async () => {
+    await notizy.conversations.reply(
+      'c/1',
+      {
+        type: 'interactive',
+        interactive: {
+          body: 'Confirm?',
+          action: { type: 'button', buttons: ['Yes', 'No'] },
+        },
+      },
+      { idempotencyKey: 'k1' },
+    );
+    const req = lastRequest();
+    expect(req.url).toBe('https://api.test/v1/conversations/c%2F1/messages');
+    expect(req.method).toBe('POST');
+    expect(req.headers.get('Idempotency-Key')).toBe('k1');
+    expect(req.body).toEqual({
+      type: 'interactive',
+      interactive: {
+        body: 'Confirm?',
+        action: { type: 'button', buttons: ['Yes', 'No'] },
+      },
+    });
+  });
+});
