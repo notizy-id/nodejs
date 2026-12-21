@@ -4,6 +4,7 @@ import { Contacts } from '../contacts/contacts';
 import { Conversations } from '../conversations/conversations';
 import { Media } from '../media/media';
 import { Messages } from '../messages/messages';
+import { Tags } from '../tags/tags';
 import { errorNameFromStatus } from '../types/error';
 import type { GetOptions } from '../types/get-options';
 import type { ErrorResponse, Response } from '../types/http';
@@ -11,6 +12,7 @@ import type { IdempotentRequest } from '../types/idempotent-request';
 import type { PatchOptions } from '../types/patch-options';
 import type { PostOptions } from '../types/post-options';
 import type { PutOptions } from '../types/put-options';
+import { Usage } from '../usage/usage';
 import { withQuery } from '../utils/build-query';
 import { Webhooks } from '../webhooks/webhooks';
 import { Whatsapp } from '../whatsapp/whatsapp';
@@ -40,7 +42,9 @@ export class Notizy {
   readonly contacts = new Contacts(this);
   readonly conversations = new Conversations(this);
   readonly broadcasts = new Broadcasts(this);
-  readonly webhooks = new Webhooks();
+  readonly webhooks = new Webhooks(this);
+  readonly tags = new Tags(this);
+  readonly usage = new Usage(this);
 
   constructor(key: string, options?: NotizyOptions) {
     this.key = key;
