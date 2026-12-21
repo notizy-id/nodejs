@@ -36,7 +36,8 @@ export interface Message {
   account_id: string;
   /**
    * The business side for outbound, the contact for inbound. WhatsApp: phone
-   * number, digits only. Messenger / Instagram: Page / IG account id, or the
+   * number, digits only, or the contact's user id while WhatsApp hides their
+   * number (anything that is not digits only). Messenger / Instagram: Page / IG account id, or the
    * contact's PSID / IGSID. Webchat: widget key (`wc_…`), or visitor session
    * id (`s_…`). Telegram: bot key (`tg_…`), or the contact's chat id.
    */

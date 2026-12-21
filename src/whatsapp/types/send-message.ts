@@ -6,9 +6,22 @@ import type { TemplatePayload } from './send-template';
 type Base = {
   /** WhatsApp number to send from (`notizy.whatsapp.accounts.list()`). */
   account_id: string;
-  /** International format, digits only, e.g. `6281234567890`. */
-  to: string;
-};
+} & (
+  | {
+      /** International format, digits only, e.g. `6281234567890`. */
+      to: string;
+      to_user_id?: never;
+    }
+  | {
+      /**
+       * Instead of `to`: the contact's WhatsApp user id (`user_id` of a contact
+       * or conversation), for one whose number WhatsApp hides. Sent as it is.
+       * Authentication templates need the number.
+       */
+      to_user_id: string;
+      to?: never;
+    }
+);
 
 type Media = {
   /** Shown in the inbox, and sent when there is no `media_id`. */

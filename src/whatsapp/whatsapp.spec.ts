@@ -29,6 +29,41 @@ describe('WhatsApp', () => {
   afterEach(() => fetchMock.resetMocks());
   afterAll(() => fetchMocker.disableMocks());
 
+  it('send() to a contact whose number WhatsApp hides: to_user_id, sent as it is', async () => {
+    fetchMock.mockOnce(JSON.stringify(queued), { status: 201 });
+    const { error } = await notizy.whatsapp.send({
+      account_id: 'acc',
+      to_user_id: 'ID.1639153214650848',
+      type: 'text',
+      text: { body: 'hi' },
+    });
+    expect(error).toBeNull();
+    expect(lastRequest().body).toEqual({
+      account_id: 'acc',
+      to_user_id: 'ID.1639153214650848',
+      type: 'text',
+      text: { body: 'hi' },
+    });
+  });
+
+  it('send() takes to or to_user_id, never both (types)', () => {
+    // @ts-expect-error both given
+    const both: Parameters<typeof notizy.whatsapp.send>[0] = {
+      account_id: 'acc',
+      to: '62812',
+      to_user_id: 'ID.1',
+      type: 'text',
+      text: { body: 'hi' },
+    };
+    // @ts-expect-error neither given
+    const neither: Parameters<typeof notizy.whatsapp.send>[0] = {
+      account_id: 'acc',
+      type: 'text',
+      text: { body: 'hi' },
+    };
+    expect([both, neither]).toHaveLength(2);
+  });
+
   it('send() posts the message with the Idempotency-Key', async () => {
     fetchMock.mockOnce(JSON.stringify(queued), { status: 201 });
     const { data, error } = await notizy.whatsapp.send(

@@ -84,6 +84,20 @@ await notizy.whatsapp.send({
 });
 ```
 
+Customers who use a WhatsApp username can hide their number: their contact's
+`phone` is `null`. Send to their `user_id` (on the contact, the conversation and
+in `from` of their messages) with `to_user_id` instead of `to`. Store it as it
+is; its format is WhatsApp's. Authentication templates need the number.
+
+```ts
+await notizy.whatsapp.send({
+  account_id: accountId,
+  to_user_id: contact.user_id,
+  type: 'text',
+  text: { body: 'Your order has shipped' },
+});
+```
+
 ## Reply on any channel
 
 WhatsApp, Messenger, Instagram, Telegram or live chat: reply with the

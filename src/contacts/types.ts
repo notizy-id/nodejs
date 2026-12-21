@@ -3,7 +3,18 @@ import type { Response } from '../types/http';
 
 export interface Contact {
   id: string;
-  phone: string;
+  /**
+   * Digits only. null for a WhatsApp contact whose number WhatsApp hides
+   * (they use a username): message them with `to_user_id`.
+   */
+  phone: string | null;
+  /**
+   * WhatsApp's id for this contact (business-scoped user id). Opaque: its
+   * format is WhatsApp's and may change, so store it as it is.
+   */
+  user_id: string | null;
+  /** Their WhatsApp username, without the @. */
+  username: string | null;
   name: string | null;
   email: string | null;
   tags: string[];
