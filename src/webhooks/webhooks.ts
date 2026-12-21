@@ -1,7 +1,9 @@
 import type { Broadcast } from '../broadcasts/types';
 import type { Contact } from '../contacts/types';
 import type { Conversation, Member } from '../conversations/types';
+import type { Notizy } from '../core/notizy';
 import type { Message } from '../messages/types';
+import type { Response } from '../types/http';
 
 /** A WhatsApp call, as `call.started` / `call.ended` send it. */
 export interface Call {
@@ -138,9 +140,108 @@ export async function verifyWebhook(
   return JSON.parse(options.payload) as NotizyWebhookEvent;
 }
 
+/** Events an endpoint can subscribe to (`webhook.test` is sent on request). */
+export type WebhookEventName = Exclude<
+  NotizyWebhookEvent['event'],
+  'webhook.test'
+>;
+
+export interface WebhookEndpoint {
+  id: string;
+  url: string;
+  events: WebhookEventName[];
+  active: boolean;
+  /** Signing secret: pass to `verifyWebhook`. */
+  secret: string;
+  created_at: string;
+}
+
+export interface WebhookEndpointInput {
+  /** Public http(s) URL; private and local addresses are refused. */
+  url: string;
+  events: WebhookEventName[];
+  active?: boolean;
+}
+
+export interface WebhookDelivery {
+  id: string;
+  event: string;
+  attempts: number;
+  status_code: number | null;
+  last_error: string | null;
+  created_at: string;
+  delivered_at: string | null;
+  /** Every retry used up. */
+  failed_at: string | null;
+}
+
+export type WebhookEndpointResponse = Response<WebhookEndpoint>;
+export type QueuedDeliveryResponse = Response<{ delivery_id: string }>;
+
+const endpointPath = (id: string) => `/v1/webhooks/${encodeURIComponent(id)}`;
+
 export class Webhooks {
+  constructor(private readonly notizy: Notizy) {}
+
   /** See {@link verifyWebhook}. */
   verify(options: VerifyWebhookOptions): Promise<NotizyWebhookEvent> {
     return verifyWebhook(options);
+  }
+
+  async list(): Promise<Response<{ data: WebhookEndpoint[] }>> {
+    return this.notizy.get<{ data: WebhookEndpoint[] }>('/v1/webhooks');
+  }
+
+  async get(id: string): Promise<WebhookEndpointResponse> {
+    return this.notizy.get<WebhookEndpoint>(endpointPath(id));
+  }
+
+  /** The response carries the signing `secret`. */
+  async create(input: WebhookEndpointInput): Promise<WebhookEndpointResponse> {
+    return this.notizy.post<WebhookEndpoint>('/v1/webhooks', input);
+  }
+
+  /** Changes only the fields sent; `events` replaces the list. */
+  async update(
+    id: string,
+    changes: Partial<WebhookEndpointInput>,
+  ): Promise<WebhookEndpointResponse> {
+    return this.notizy.patch<WebhookEndpoint>(endpointPath(id), changes);
+  }
+
+  async remove(id: string): Promise<Response<{ id: string; deleted: true }>> {
+    return this.notizy.delete<{ id: string; deleted: true }>(endpointPath(id));
+  }
+
+  /** New signing secret; the old one stops working at once. */
+  async rotateSecret(id: string): Promise<WebhookEndpointResponse> {
+    return this.notizy.post<WebhookEndpoint>(
+      `${endpointPath(id)}/rotate-secret`,
+    );
+  }
+
+  /** Sends a `webhook.test` event to the endpoint. */
+  async test(id: string): Promise<QueuedDeliveryResponse> {
+    return this.notizy.post<{ delivery_id: string }>(
+      `${endpointPath(id)}/test`,
+    );
+  }
+
+  /** Recent deliveries, newest first (max 100). */
+  async deliveries(
+    id: string,
+    options: { limit?: number } = {},
+  ): Promise<Response<{ data: WebhookDelivery[] }>> {
+    return this.notizy.get<{ data: WebhookDelivery[] }>(
+      `${endpointPath(id)}/deliveries`,
+      { query: options },
+    );
+  }
+
+  /** Sends a delivery's payload again, as a new delivery. */
+  async redeliver(deliveryId: string): Promise<QueuedDeliveryResponse> {
+    return this.notizy.post<{ delivery_id: string }>(
+      `/v1/webhooks/deliveries/${encodeURIComponent(deliveryId)}/redeliver`,
+    );
   }
 }

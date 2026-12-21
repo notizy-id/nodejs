@@ -205,3 +205,105 @@ describe('conversations: who handles it', () => {
     });
   });
 });
+
+describe('webhooks', () => {
+  it('manages endpoints at /v1/webhooks', async () => {
+    await notizy.webhooks.create({
+      url: 'https://example.com/hook',
+      events: ['contact.created'],
+    });
+    expect(lastRequest()).toMatchObject({
+      url: 'https://api.test/v1/webhooks',
+      method: 'POST',
+      body: { url: 'https://example.com/hook', events: ['contact.created'] },
+    });
+    await notizy.webhooks.update('wh/1', { active: false });
+    expect(lastRequest()).toMatchObject({
+      url: 'https://api.test/v1/webhooks/wh%2F1',
+      method: 'PATCH',
+      body: { active: false },
+    });
+    await notizy.webhooks.rotateSecret('wh1');
+    expect(lastRequest()).toMatchObject({
+      url: 'https://api.test/v1/webhooks/wh1/rotate-secret',
+      method: 'POST',
+    });
+    await notizy.webhooks.deliveries('wh1', { limit: 10 });
+    expect(lastRequest().url).toBe(
+      'https://api.test/v1/webhooks/wh1/deliveries?limit=10',
+    );
+    await notizy.webhooks.redeliver('d1');
+    expect(lastRequest().url).toBe(
+      'https://api.test/v1/webhooks/deliveries/d1/redeliver',
+    );
+    await notizy.webhooks.remove('wh1');
+    expect(lastRequest().method).toBe('DELETE');
+  });
+});
+
+describe('tags and usage', () => {
+  it('rename and remove encode the tag', async () => {
+    await notizy.tags.rename('Pelanggan VIP', 'VIP');
+    expect(lastRequest()).toMatchObject({
+      url: 'https://api.test/v1/tags/Pelanggan%20VIP',
+      method: 'PATCH',
+      body: { name: 'VIP' },
+    });
+    await notizy.tags.remove('a/b');
+    expect(lastRequest()).toMatchObject({
+      url: 'https://api.test/v1/tags/a%2Fb',
+      method: 'DELETE',
+    });
+    await notizy.usage.get();
+    expect(lastRequest().url).toBe('https://api.test/v1/usage');
+  });
+});
+
+describe('whatsapp.templates', () => {
+  it('list() joins statuses; create/update/remove/sync hit their paths', async () => {
+    await notizy.whatsapp.templates.list({
+      account_id: 'acc',
+      status: ['PENDING', 'REJECTED'],
+    });
+    expect(lastRequest().url).toBe(
+      'https://api.test/v1/whatsapp/templates?account_id=acc&status=PENDING%2CREJECTED',
+    );
+    await notizy.whatsapp.templates.create({
+      account_id: 'acc',
+      name: 'order_shipped',
+      language: 'en',
+      category: 'UTILITY',
+      body: { text: 'Hi {{1}}', examples: { '1': 'Budi' } },
+    });
+    expect(lastRequest()).toMatchObject({
+      url: 'https://api.test/v1/whatsapp/templates',
+      method: 'POST',
+      body: { name: 'order_shipped', category: 'UTILITY' },
+    });
+    await notizy.whatsapp.templates.update('t1', { footer: { text: 'Bye' } });
+    expect(lastRequest()).toMatchObject({
+      url: 'https://api.test/v1/whatsapp/templates/t1',
+      method: 'PATCH',
+      body: { footer: { text: 'Bye' } },
+    });
+    await notizy.whatsapp.templates.remove('t1');
+    expect(lastRequest().method).toBe('DELETE');
+    await notizy.whatsapp.templates.sync();
+    expect(lastRequest().url).toBe(
+      'https://api.test/v1/whatsapp/templates/sync',
+    );
+  });
+
+  it('uploadExample() posts the file as multipart', async () => {
+    await notizy.whatsapp.templates.uploadExample(
+      new Blob(['png'], { type: 'image/png' }),
+      'banner.png',
+    );
+    const req = lastRequest();
+    expect(req.url).toBe('https://api.test/v1/whatsapp/templates/media');
+    expect(req.headers.get('Content-Type')).toBeNull();
+    expect(((req.body as FormData).get('file') as File).name).toBe(
+      'banner.png',
+    );
+  });
+});

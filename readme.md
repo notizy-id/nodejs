@@ -1,7 +1,7 @@
 # Notizy Node.js SDK
 
-Node.js library for the Notizy API: WhatsApp messages and broadcasts,
-contacts, media and webhooks. Full API reference:
+Node.js library for the Notizy API: WhatsApp messages, templates and
+broadcasts, conversations, contacts, media, webhooks and plan usage. Full API reference:
 https://api.notizy.id/docs
 
 ## Installation
@@ -112,8 +112,30 @@ await notizy.conversations.reopen('conversation_id');
 await notizy.conversations.block('conversation_id'); // block(id, false) unblocks
 ```
 
-Approved templates and the variables they need:
-`notizy.whatsapp.templates.list({ account_id })`.
+## Templates
+
+```ts
+// approved ones and the variables they need; status: ['PENDING', ...] for others
+const { data } = await notizy.whatsapp.templates.list({ account_id: accountId });
+
+// media header: upload the example WhatsApp reviews it with
+const { data: example } = await notizy.whatsapp.templates.uploadExample(file, 'banner.png');
+
+const { data: template } = await notizy.whatsapp.templates.create({
+  account_id: accountId,
+  name: 'order_shipped',
+  language: 'id',
+  category: 'UTILITY',
+  header: { format: 'IMAGE', example_url: example!.example_url },
+  body: { text: 'Hai {{1}}, pesanan {{2}} sudah dikirim', examples: { '1': 'Budi', '2': 'A123' } },
+  buttons: [{ type: 'URL', text: 'Lacak', url: 'https://example.com/t/{{1}}', example: 'A123' }],
+});
+await notizy.whatsapp.templates.get(template!.id); // PENDING → APPROVED / REJECTED
+
+await notizy.whatsapp.templates.update(template!.id, { footer: { text: 'Terima kasih' } });
+await notizy.whatsapp.templates.remove(template!.id);
+await notizy.whatsapp.templates.sync(); // pull templates made in WhatsApp Manager
+```
 
 ## Messages
 
@@ -132,6 +154,21 @@ await notizy.contacts.update(id, { attributes: { plan: 'gold' } });
 await notizy.contacts.updateTags(id, { add: ['vip'], remove: ['trial'] });
 await notizy.contacts.optOut(id); // optOut(id, false) to resubscribe
 await notizy.contacts.remove(id);
+```
+
+Tags live on contacts; list, rename or delete them across all contacts:
+
+```ts
+const { data: tags } = await notizy.tags.list(); // [{ tag: 'vip', contacts: 42 }]
+await notizy.tags.rename('vip', 'VIP'); // renaming to an existing tag merges them
+await notizy.tags.remove('trial');
+```
+
+## Usage
+
+```ts
+const { data: usage } = await notizy.usage.get();
+usage?.quotas.ai_credits; // { used: 1200, limit: 50000, per_cycle: true }; limit null = unlimited
 ```
 
 ## Broadcasts
@@ -185,3 +222,16 @@ Events: `message.received`, `message.sent`, `message.delivered`,
 
 Delivery is at-least-once: deduplicate on `event.id` (the same across
 retries of one delivery).
+
+Manage endpoints from code:
+
+```ts
+const { data: endpoint } = await notizy.webhooks.create({
+  url: 'https://example.com/webhooks/notizy',
+  events: ['message.received', 'contact.created'],
+});
+endpoint?.secret; // signing secret for verifyWebhook
+await notizy.webhooks.test(endpoint!.id);
+await notizy.webhooks.deliveries(endpoint!.id); // status_code, last_error…
+await notizy.webhooks.rotateSecret(endpoint!.id);
+```
